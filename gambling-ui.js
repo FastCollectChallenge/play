@@ -29,7 +29,7 @@
   const FEE = 0.05, fee = v => Math.ceil(v * FEE); // frais de 5 % de la valeur misée, payés en argent (même règle côté serveur)
   const BARRIER = "icons/barrier.png", HEADS = "icons/heads.png", TAILS = "icons/tails.png";
   const wheelApples = () => APPLE_ORDER.filter(k => APPLE_FIELDS[k] && IMG_FRUITS[k] && price(k) > 0);
-  const WHEEL_BLOCKED = new Set(["salhini", "skull", "poisoned", "frostfire", "elixir", "corrupted", "ghost", "pumpkini", "sun"]); // pomme admin + pommes witch fuse : interdites dans la roue
+  const WHEEL_BLOCKED = new Set(["salhini", "sahur", "cotton", "chocolate", "pastel", "redstone", "glass", "ruby", "skull", "poisoned", "frostfire", "elixir", "corrupted", "ghost", "pumpkini", "sun"]); // pomme admin + pommes witch fuse : interdites dans la roue
   const wheelPool = () => wheelApples().filter(k => !WHEEL_BLOCKED.has(k));
   const chanceOf = (give, want) => (give > 0 && want > give ? Math.max(1, Math.min(99, Math.round(give / want * 100))) : 0); // même formule côté serveur
 
@@ -121,8 +121,8 @@
   let B = { kind: "money", apple: null, qty: 1, bet: "1" };
   const stakeValue = () => (B.kind === "apple" ? (B.apple ? B.qty * price(B.apple) : 0) : Math.floor(Number(B.bet)) || 0);
   function stakeHTML() {
-    const owned = wheelApples().filter(k => own(k) > 0);
-    if (B.apple && !own(B.apple)) B.apple = null;
+    const owned = wheelApples().filter(k => !["salhini", "sahur", "cotton", "chocolate", "pastel", "redstone", "glass", "ruby"].includes(k) && own(k) > 0); // pommes admin + craft : interdites en mise
+    if (B.apple && !owned.includes(B.apple)) B.apple = null;
     if (B.apple) B.qty = Math.max(1, Math.min(own(B.apple), Math.floor(B.qty) || 1));
     const mode = `<div class="g-bar"><button class="g-mini ${B.kind === "money" ? "on" : ""}" data-sk="money">${t("cash")}</button><button class="g-mini ${B.kind === "apple" ? "on" : ""}" data-sk="apple">${t("apples")}</button></div>`;
     const body = B.kind === "money"

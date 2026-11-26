@@ -675,14 +675,17 @@ body {
             redstone:  { field:'redstoneApples',  name:'Redstone Apple',  price:3200000,   chance:0, color:'#e0201b', msg:'A Redstone Apple spawned in your server!' },
             glass:     { field:'glassApples',     name:'Glass Apple',     price:56000000,  chance:0, color:'#bfefff', msg:'A Glass Apple spawned in your server!' },
             ruby:      { field:'rubyApples',      name:'Ruby Apple',      price:200000000, chance:0, color:'#e0115f', msg:'A Ruby Apple spawned in your server!' },
-    tenth:     { field:'tenthApples',     name:'10th Update Apple', price:0,       chance:0, color:'#ffd700', msg:'A 10th Update Apple spawned in your server!' }
+    tenth:     { field:'tenthApples',     name:'10th Update Apple', price:0,       chance:0, color:'#ffd700', msg:'A 10th Update Apple spawned in your server!' },
+            sahur:     { field:'sahurApples',     name:'9ah 9ah 9ah Sahur', price:0,       chance:0, color:'#c8a165', msg:'A 9ah 9ah 9ah Sahur spawned in your server!' }
         });
         Object.assign(IMG_FRUITS, {
             cotton: "apples/Cotton%20Apple.png", chocolate: "apples/Chocolate%20Apple.png", pastel: "apples/Pastel%20Apple.png",
-            redstone: "apples/Redstone%20Apple.png", glass: "apples/Glass%20Apple.png", ruby: "apples/Ruby%20Apple.png", tenth: "apples/10th%20update%20apple.png"
+            redstone: "apples/Redstone%20Apple.png", glass: "apples/Glass%20Apple.png", ruby: "apples/Ruby%20Apple.png", tenth: "apples/10th%20update%20apple.png",
+            sahur: "https://res.cloudinary.com/ykceszxb/image/upload/v1795725134/9ahqahhh.png"
         });
+        const NO_SELL = ['tenth', 'salhini', 'sahur']; // pommes admin : invendables, inéchangeables, incraftables ; visibles dans l'Index seulement si déjà obtenues
         // Ordre officiel (celui de la page How to play) : sert à l'Index, aux Best spawns et à l'échange
-        const APPLE_ORDER = ['red', 'green', 'golden', 'diamond', 'candy', 'lava', 'galaxy', 'dark', 'cheezy', 'skull', 'moony', 'sand', 'cotton', 'poisoned', 'frostfire', 'chocolate', 'elixir', 'amethyst', 'ice', 'corrupted', 'pastel', 'sapphire', 'ghost', 'rainbow', 'redstone', 'bloodmoon', 'pumpkini', 'glass', 'canneloni', 'sun', 'ruby', 'salhini', 'tenth'];
+        const APPLE_ORDER = ['red', 'green', 'golden', 'diamond', 'candy', 'lava', 'galaxy', 'dark', 'cheezy', 'skull', 'moony', 'sand', 'cotton', 'poisoned', 'frostfire', 'chocolate', 'elixir', 'amethyst', 'ice', 'corrupted', 'pastel', 'sapphire', 'ghost', 'rainbow', 'redstone', 'bloodmoon', 'pumpkini', 'glass', 'canneloni', 'sun', 'ruby', 'salhini', 'sahur', 'tenth'];
         const APPLE_NAMES = { red: 'Red Apple', green: 'Green Apple', golden: 'Golden Apple', diamond: 'Diamond Apple', candy: 'Candy Apple', lava: 'Lava Apple', galaxy: 'Galaxy Apple', dark: 'Dark Apple', moony: 'Moony Apple', salhini: 'Salhini Appelini', bloodmoon: 'Bloodmoon Apple' };
         const APPLE_FIELDS = { red: 'redApples', green: 'greenApples', golden: 'goldenApples', diamond: 'diamondApples', candy: 'candyApples', lava: 'lavaApples', galaxy: 'galaxyApples', dark: 'darkApples', moony: 'moonyApples', salhini: 'salhiniApples', bloodmoon: 'bloodmoonApples' };
         Object.keys(NEW_APPLES).forEach(k => { APPLE_NAMES[k] = NEW_APPLES[k].name; APPLE_FIELDS[k] = NEW_APPLES[k].field; });
@@ -887,7 +890,7 @@ body {
                     if (item.count > 0) {
                         const card = document.createElement("div"); card.className = "inv-item-card";
                         const rarity = appleRarity(item.id);
-                        card.innerHTML = `<div class="inv-item-info"><img src="${item.content}" class="inv-item-icon-img" /><div class="inv-item-details"><span class="inv-item-name">${APPLE_NAMES[item.id] || NEW_APPLES[item.id]?.name || item.id}</span>${rarity ? `<span class="inv-item-rarity ${rarity.cls}">${rarity.name}</span>` : ''}<span class="inv-item-count">x${fmtNum(item.count)}</span></div></div>${item.id === 'tenth' ? '' : `<button class="sell-btn" onclick="event.stopPropagation(); openSellModal('${item.id}')">💱</button>`}`;
+                        card.innerHTML = `<div class="inv-item-info"><img src="${item.content}" class="inv-item-icon-img" /><div class="inv-item-details"><span class="inv-item-name">${APPLE_NAMES[item.id] || NEW_APPLES[item.id]?.name || item.id}</span>${rarity ? `<span class="inv-item-rarity ${rarity.cls}">${rarity.name}</span>` : ''}<span class="inv-item-count">x${fmtNum(item.count)}</span></div></div>${NO_SELL.includes(item.id) ? '' : `<button class="sell-btn" onclick="event.stopPropagation(); openSellModal('${item.id}')">💱</button>`}`;
                         grid.appendChild(card);
                     }
                 });
@@ -939,7 +942,7 @@ body {
             if (['cheezy','sand','skull','poisoned','frostfire','moony','cotton','chocolate'].includes(type)) return { name:'Godly Apple', cls:'rarity-godly' };
             if (['amethyst','ice','sapphire','rainbow','canneloni','elixir','corrupted','ghost','pumpkini','sun','bloodmoon'].includes(type)) return { name:'Secret', cls:'rarity-secret' };
             if (['pastel','redstone','glass','ruby'].includes(type)) return { name:'Secret', cls:'rarity-secret' };
-            if (type === 'tenth') return { name:'Admin', cls:'rarity-admin' };
+            if (type === 'tenth' || type === 'sahur') return { name:'Admin', cls:'rarity-admin' };
             if (type === 'salhini') return { name:'Admin', cls:'rarity-admin' };
             return null;
         }
@@ -948,7 +951,7 @@ body {
             const grid = document.getElementById("index-grid"); grid.innerHTML = "";
             const activeData = accounts[currentAccountName] || {};
             const idxPrice = t => NEW_APPLES[t] ? NEW_APPLES[t].price : ({ red: 1, green: 3, golden: 7, diamond: 15, candy: 50, lava: 200, galaxy: 500, dark: 1000, moony: 50000, bloodmoon: 6666666 })[t];
-            APPLE_ORDER.filter(type => type !== 'salhini' && (type !== 'tenth' || (activeData.discovered && activeData.discovered[type]) || activeData[APPLE_FIELDS[type]] > 0)).forEach(type => {
+            APPLE_ORDER.filter(type => !NO_SELL.includes(type) || (activeData.discovered && activeData.discovered[type]) || activeData[APPLE_FIELDS[type]] > 0).forEach(type => {
                 const discovered = (activeData.discovered && activeData.discovered[type]) || (activeData[APPLE_FIELDS[type]] > 0);
                 const rarity = appleRarity(type);
                 const card = document.createElement("div"); card.className = "index-item-card";
@@ -1033,7 +1036,7 @@ body {
         }
 
         function openSellModal(type) {
-            if (type === 'tenth') return; // 10th Update Apple : invendable
+            if (NO_SELL.includes(type)) return; // pommes admin : invendables
             activeSellType = type; const inputField = document.getElementById("sell-quantity"); inputField.value = "";
             const title = document.getElementById("sell-title");
             if (type === 'red') title.innerText = "Sell Red Apples (+1$)";

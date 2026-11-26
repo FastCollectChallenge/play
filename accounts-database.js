@@ -54,7 +54,7 @@ const fresh = () => { const d = { money: 0, potions: {}, discovered: {}, autosel
 const normalize = d => { d = d || {}; return { ...fresh(), ...d, potions: { ...(d.potions || {}) }, discovered: { ...(d.discovered || {}) }, autosell: { ...(d.autosell || {}) }, fuse: Array.isArray(d.fuse) ? d.fuse.slice() : [] }; };
 function credit(a, t) { // même règle que le serveur (affichage immédiat, le serveur confirmera)
   a.discovered[t] = true;
-  if (a.autosell && a.autosell[t]) a.money += priceOf(t); else a[APPLE_FIELDS[t]] = (a[APPLE_FIELDS[t]] || 0) + 1;
+  if (a.autosell && a.autosell[t] && t !== "salhini" && t !== "sahur") a.money += priceOf(t); /* pommes admin : jamais vendues */ else a[APPLE_FIELDS[t]] = (a[APPLE_FIELDS[t]] || 0) + 1;
 }
 
 /* ---------- Adventure : apparitions fournies par le serveur ---------- */
@@ -328,6 +328,7 @@ window.usePotion = function (id) {
 };
 window.confirmTransaction = function () {
   if (!activeSellType) return; const a = acc(); if (!a) return;
+  if (activeSellType === "salhini" || activeSellType === "sahur" || activeSellType === "tenth") { closeSellModal(); return; } // pommes admin : invendables
   const t = activeSellType, v = $("sell-quantity").value.trim(), f = APPLE_FIELDS[t], stock = a[f] || 0;
   let n;
   if (v.toLowerCase() === "max") n = stock;
@@ -657,7 +658,7 @@ function renderTrading() {
   if (sig === sigLast) return; sigLast = sig;
   const mine = $("tw-mine"), theirs = $("tw-theirs"); mine.innerHTML = ""; theirs.innerHTML = "";
   const hint = m => `<div class="tw-hint">${m}</div>`;
-  APPLE_ORDER.forEach(t => { if (t === "tenth") return; /* 10th Update Apple : intradable */ if (owned(t) > 0 || (cur.mine[t] || 0) > 0) mine.appendChild(twCard(t, cur.mine[t] || 0, () => openAdd(t))); });
+  APPLE_ORDER.forEach(t => { if (t === "tenth" || t === "salhini" || t === "sahur") return; /* pommes admin : intradables */ if (owned(t) > 0 || (cur.mine[t] || 0) > 0) mine.appendChild(twCard(t, cur.mine[t] || 0, () => openAdd(t))); });
   if (!mine.children.length) mine.innerHTML = hint("You have no apples");
   APPLE_ORDER.forEach(t => { if ((cur.theirs[t] || 0) > 0) theirs.appendChild(twCard(t, cur.theirs[t])); });
   if (!theirs.children.length) theirs.innerHTML = hint("Nothing yet");
