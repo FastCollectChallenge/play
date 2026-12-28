@@ -230,53 +230,6 @@ async function warnCheater() {
   warnOv.style.display = "flex";
 }
 
-/* ---------- liaison avec Discord (demande envoyée par le bot : /setuser) ---------- */
-const linkCss = document.createElement("style");
-linkCss.textContent = `#link-ov{position:fixed;inset:0;z-index:9850;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center}
-#link-box{max-width:min(560px,90vw);padding:32px 36px;border-radius:20px;background:rgba(17,22,35,.96);border:1px solid rgba(255,255,255,.12);box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;color:#fff;font-weight:800;letter-spacing:-0.02em;animation:trpop .22s ease-out}
-#link-box .wt{font-size:26px;margin-bottom:14px}
-#link-box .wb{font-size:16px;line-height:1.7}
-#link-box .wn{display:inline-flex;align-items:center;gap:6px;vertical-align:middle;background:linear-gradient(90deg,#fff,#a5b4fc 50%,#67e8f9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:800;letter-spacing:-0.03em}
-#link-box .wn img{width:28px;height:28px;object-fit:contain;-webkit-text-fill-color:initial}
-#link-box .lk-btns{display:flex;flex-direction:column;gap:10px;margin-top:22px}
-#link-box button{border:0;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:800;color:#fff;cursor:pointer;font-family:inherit}
-#link-box .lk-yes{background:#27ae60}
-#link-box .lk-no{background:#c0392b}
-#link-box button:disabled{opacity:.6;cursor:wait}
-#link-box .wx{margin-top:12px;font-size:14px;color:#f43f5e;min-height:18px}`;
-document.head.appendChild(linkCss);
-const linkOv = document.createElement("div"); linkOv.id = "link-ov";
-linkOv.innerHTML = `<div id="link-box"><div class="wt">${WNAME}</div>
-<div class="wb"><b id="lk-name"></b> is trying to link this account to Discord. Is it you?</div>
-<div class="lk-btns"><button class="lk-yes" id="lk-yes">Yes, it's me. Link the account</button><button class="lk-no" id="lk-no">No, it's not me, warn this guy</button></div>
-<div class="wx" id="lk-err"></div></div>`;
-document.body.appendChild(linkOv);
-let linkShown = null, linkBusy = false;
-async function checkLink() { // demande en attente ? (vérifiée toutes les 15 s et à la connexion)
-  if (!me || document.hidden || banUntil || linkBusy) return;
-  let r; try { r = await api("/link"); } catch (e) { return; }
-  const l = r && r.link;
-  if (!l) { if (linkShown !== null) { linkOv.style.display = "none"; linkShown = null; } return; }
-  if (linkShown === l.at) return;
-  linkShown = l.at;
-  $("lk-name").textContent = "@" + l.name; $("lk-err").textContent = "";
-  linkOv.style.display = "flex";
-}
-async function answerLink(yes) {
-  if (linkBusy) return; linkBusy = true;
-  $("lk-yes").disabled = $("lk-no").disabled = true;
-  try {
-    await api("/link/answer", "POST", { yes });
-    linkOv.style.display = "none"; linkShown = null;
-    if (yes) toastG("Your account is now linked to Discord!"); else toast("Request declined");
-  } catch (e) { $("lk-err").textContent = errMsg(e); }
-  finally { linkBusy = false; $("lk-yes").disabled = $("lk-no").disabled = false; }
-}
-$("lk-yes").onclick = () => answerLink(true);
-$("lk-no").onclick = () => answerLink(false);
-setInterval(checkLink, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkLink(); });
-
 /* ---------- détection : inventaire ou argent modifiés à la main ---------- */
 let trusted = null;
 function snap() { // valeurs officielles = ce que le serveur a donné + ce que le jeu a fait lui-même
@@ -339,13 +292,17 @@ function beacon() { // fermeture de l'onglet : le serveur accepte la collecte pa
   if (!adv.on || adv.seq < 0 || !adv.unsent.length || !cachedToken) return;
   try { navigator.sendBeacon(API + "/sync", new Blob([JSON.stringify({ token: cachedToken, seq: adv.seq, mask: maskStr() })], { type: "text/plain" })); } catch (e) {}
 }
+function sendLeave() { // prévient le serveur qu'on quitte : le joueur disparaît tout de suite du compteur admin
+  if (!cachedToken) return;
+  try { navigator.sendBeacon(API + "/leave", new Blob([JSON.stringify({ token: cachedToken })], { type: "text/plain" })); } catch (e) {}
+}
 document.addEventListener("visibilitychange", () => { if (document.hidden) beacon(); });
-window.addEventListener("pagehide", beacon);
+window.addEventListener("pagehide", () => { beacon(); if (adv.on) sendLeave(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pollEvents(); });
 /* ---------- actions d'économie (le serveur décide, l'écran suit) ---------- */
 window.saveAllAccounts = function () { updateAdventureHUD(); };
 const _leave = window.leaveGame;
-window.leaveGame = function () { _leave(); advStop(true); };
+window.leaveGame = function () { const was = adv.on; _leave(); advStop(true); if (was) sendLeave(); };
 
 window.buyPotion = function (product) {
   const a = acc(); if (!a) return;
@@ -826,7 +783,6 @@ async function onGoogleCredential(resp) {
 onAuthStateChanged(auth, async user => {
   advStop(false); stopTrading(); setFast(false); trades = []; shown.forEach(el => el.remove()); shown.clear();
   if (!user) {
-    linkOv.style.display = "none"; linkShown = null;
     window.__fcUser = ""; try { window.setMode(window.__fcMode || "menu"); } catch (e) {}
     if (me) { me = null; try { leaveGame(); } catch (e) {} }
     ov.style.display = "flex"; return;
@@ -836,7 +792,7 @@ onAuthStateChanged(auth, async user => {
   try { v = await ensureProfile(user); if (!v) return; } catch (e) { err(e); ov.style.display = "flex"; return; }
   if (v.banned_until) { srv.offset = v.now - Date.now(); showBan(v.banned_until, v.now); return; }
   me = user.uid; srv.offset = v.now - Date.now();
-  try { applyRemote(v); ov.style.display = "none"; boot.style.display = "none"; promptOneTap(); checkLink(); } catch (e) { err(e); console.error(e); }
+  try { applyRemote(v); ov.style.display = "none"; boot.style.display = "none"; promptOneTap(); } catch (e) { err(e); console.error(e); }
 });
 
 // interface du jeu (logos, popups sans pause, autosell...) : chargée automatiquement
