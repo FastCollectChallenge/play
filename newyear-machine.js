@@ -1,11 +1,5 @@
 // New Year Machine (côté client) : affiche seulement, le serveur décide
 (function () {
-  // la 11th Update Apple est ajoutée aux listes du jeu
-  IMG_FRUITS.eleventh = "apples/11th%20Update%20Apple.png";
-  APPLE_NAMES.eleventh = "11th Update Apple";
-  APPLE_FIELDS.eleventh = "eleventhApples";
-  if (!APPLE_ORDER.includes("eleventh")) APPLE_ORDER.push("eleventh");
-
   // chances de la roue selon la mise (MÊME fonction dans newyear.js et newyear-machine.js)
   // en moyenne la roue rend 95 % de la mise, et chaque pomme plus chère que la mise garde une chance de jackpot
   function wheelOdds(pool, bet) { // pool = [[pomme, valeur], ...]
