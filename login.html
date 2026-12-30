@@ -950,7 +950,7 @@ body {
         function renderIndexGrid() {
             const grid = document.getElementById("index-grid"); grid.innerHTML = "";
             const activeData = accounts[currentAccountName] || {};
-            const idxPrice = t => NEW_APPLES[t] ? NEW_APPLES[t].price : ({ red: 1, green: 3, golden: 7, diamond: 15, candy: 50, lava: 200, galaxy: 500, dark: 1000, moony: 50000, bloodmoon: 6666666 })[t];
+            const idxPrice = t => NEW_APPLES[t] ? NEW_APPLES[t].price : ({ red: 1, green: 3, golden: 7, diamond: 15, candy: 50, lava: 200, galaxy: 500, dark: 1000, moony: 25000, bloodmoon: 6666666 })[t];
             APPLE_ORDER.filter(type => !NO_SELL.includes(type) || (activeData.discovered && activeData.discovered[type]) || activeData[APPLE_FIELDS[type]] > 0).forEach(type => {
                 const discovered = (activeData.discovered && activeData.discovered[type]) || (activeData[APPLE_FIELDS[type]] > 0);
                 const rarity = appleRarity(type);
@@ -1049,7 +1049,7 @@ body {
             else if (type === 'dark') title.innerText = "Sell Dark Apples (+1K$)";
             else if (type === 'salhini') title.innerText = "Sell Salhini Appelini (+100M$)";
             else if (type === 'bloodmoon') title.innerText = "Sell Bloodmoon Apple (+6.7M$)";
-            else if (type === 'moony') title.innerText = "Sell Moony Apple (+50K$)";
+            else if (type === 'moony') title.innerText = "Sell Moony Apple (+25K$)";
             if (NEW_APPLES[type]) title.innerText = `Sell ${NEW_APPLES[type].name} (+${fmtNum(NEW_APPLES[type].price)}$)`;
             document.getElementById("sell-modal").style.display = "flex";
         }
