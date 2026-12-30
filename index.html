@@ -683,9 +683,11 @@ body {
             redstone: "apples/Redstone%20Apple.png", glass: "apples/Glass%20Apple.png", ruby: "apples/Ruby%20Apple.png", tenth: "apples/10th%20update%20apple.png",
             sahur: "https://res.cloudinary.com/ykceszxb/image/upload/v1795725134/9ahqahhh.png"
         });
-        const NO_SELL = ['tenth', 'salhini', 'sahur']; // pommes admin : invendables, inéchangeables, incraftables ; visibles dans l'Index seulement si déjà obtenues
+        NEW_APPLES.y2027 = { field:'y2027Apples', name:'2027 Apple', price:0, chance:0, color:'#ffd23f', msg:'A 2027 Apple spawned in your server!' };
+        IMG_FRUITS.y2027 = "apples/2027%20Apple.svg";
+        const NO_SELL = ['tenth', 'salhini', 'sahur', 'y2027']; // pommes admin : invendables, inéchangeables, incraftables ; visibles dans l'Index seulement si déjà obtenues
         // Ordre officiel (celui de la page How to play) : sert à l'Index, aux Best spawns et à l'échange
-        const APPLE_ORDER = ['red', 'green', 'golden', 'diamond', 'candy', 'lava', 'galaxy', 'dark', 'cheezy', 'skull', 'moony', 'sand', 'cotton', 'poisoned', 'frostfire', 'chocolate', 'elixir', 'amethyst', 'ice', 'corrupted', 'pastel', 'sapphire', 'ghost', 'rainbow', 'redstone', 'bloodmoon', 'pumpkini', 'glass', 'canneloni', 'sun', 'ruby', 'salhini', 'sahur', 'tenth'];
+        const APPLE_ORDER = ['red', 'green', 'golden', 'diamond', 'candy', 'lava', 'galaxy', 'dark', 'cheezy', 'skull', 'moony', 'sand', 'cotton', 'poisoned', 'frostfire', 'chocolate', 'elixir', 'amethyst', 'ice', 'corrupted', 'pastel', 'sapphire', 'ghost', 'rainbow', 'redstone', 'bloodmoon', 'pumpkini', 'glass', 'canneloni', 'sun', 'ruby', 'salhini', 'sahur', 'tenth', 'y2027'];
         const APPLE_NAMES = { red: 'Red Apple', green: 'Green Apple', golden: 'Golden Apple', diamond: 'Diamond Apple', candy: 'Candy Apple', lava: 'Lava Apple', galaxy: 'Galaxy Apple', dark: 'Dark Apple', moony: 'Moony Apple', salhini: 'Salhini Appelini', bloodmoon: 'Bloodmoon Apple' };
         const APPLE_FIELDS = { red: 'redApples', green: 'greenApples', golden: 'goldenApples', diamond: 'diamondApples', candy: 'candyApples', lava: 'lavaApples', galaxy: 'galaxyApples', dark: 'darkApples', moony: 'moonyApples', salhini: 'salhiniApples', bloodmoon: 'bloodmoonApples' };
         Object.keys(NEW_APPLES).forEach(k => { APPLE_NAMES[k] = NEW_APPLES[k].name; APPLE_FIELDS[k] = NEW_APPLES[k].field; });
@@ -942,7 +944,7 @@ body {
             if (['cheezy','sand','skull','poisoned','frostfire','moony','cotton','chocolate'].includes(type)) return { name:'Godly Apple', cls:'rarity-godly' };
             if (['amethyst','ice','sapphire','rainbow','canneloni','elixir','corrupted','ghost','pumpkini','sun','bloodmoon'].includes(type)) return { name:'Secret', cls:'rarity-secret' };
             if (['pastel','redstone','glass','ruby'].includes(type)) return { name:'Secret', cls:'rarity-secret' };
-            if (type === 'tenth' || type === 'sahur') return { name:'Admin', cls:'rarity-admin' };
+            if (type === 'tenth' || type === 'sahur' || type === 'y2027') return { name:'Admin', cls:'rarity-admin' };
             if (type === 'salhini') return { name:'Admin', cls:'rarity-admin' };
             return null;
         }
@@ -1404,5 +1406,6 @@ body {
 </body>
 </html>
 <script src="craft-machine.js"></script>
+<script src="newyear-machine.js"></script>
 </body>
 </html>

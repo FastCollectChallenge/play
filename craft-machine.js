@@ -297,7 +297,7 @@
     }).catch(() => { crafting = false; dim.classList.remove("cr"); sig = ""; rbox.style.visibility = "visible"; loadRecipes(); });
   }
 
-  const blocked = () => ["inventory-screen", "shop-screen", "index-screen", "trade-screen", "trading-screen", "profile-page", "sell-modal", "custom-confirm-modal", "autosell-modal", "add-modal", "account-modal"]
+  const blocked = () => ["inventory-screen", "shop-screen", "index-screen", "trade-screen", "trading-screen", "profile-page", "sell-modal", "custom-confirm-modal", "autosell-modal", "add-modal", "account-modal", "ny-ov"]
     .some(id => { const e = $(id); return e && getComputedStyle(e).display !== "none"; });
 
   function hideTip() { promptOn = false; prompt.style.display = "none"; map.classList.remove("hot"); }
