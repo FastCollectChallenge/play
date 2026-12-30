@@ -2,19 +2,24 @@
 (function () {
   const css = document.createElement("style");
   css.textContent = `#ny-ov{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;color:#fff}
-#ny-box{width:min(760px,94vw);height:min(600px,88vh);display:flex;flex-direction:column;gap:12px;padding:22px;box-sizing:border-box;border-radius:24px;background:linear-gradient(160deg,#1b1240,#0a0d14);border:2px solid #ffd23f;box-shadow:0 0 60px rgba(255,210,63,.35)}
+#ny-box{position:fixed;top:5vh;left:5vw;width:90vw;height:90vh;display:flex;flex-direction:column;gap:1.2vh;padding:min(30px,3vh) min(30px,3vw);box-sizing:border-box;border-radius:24px;background:linear-gradient(160deg,#1b1240,#0a0d14);border:2px solid #ffd23f;box-shadow:0 0 60px rgba(255,210,63,.35)}
 #ny-head{display:flex;justify-content:space-between;align-items:center;font-size:22px;font-weight:800;color:#ffd23f}
 #ny-info{text-align:center;font-size:14px;min-height:36px}
-#ny-grid{flex:1;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start}
+#ny-box>*{flex:none}#ny-box>#ny-grid{flex:1 1 0;min-height:0;overflow:hidden;position:relative}
+#ny-in{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;align-content:start}
 .ny-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;text-align:center}
 .ny-card img{width:48px;height:48px;object-fit:contain}
 .ny-b{border:0;border-radius:10px;padding:8px 14px;background:#7c5cff;color:#fff;font-weight:700;cursor:pointer}
 .ny-b:disabled{opacity:.4;cursor:not-allowed}
 #ny-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.ny-tab{background:rgba(255,255,255,.1)}.ny-tab.on{background:#e0a800}
 .ny-wide{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px}
-#ny-wheel-wrap{position:relative;width:min(360px,100%)}#ny-wheel{width:100%;display:block}
+#ny-grid>#ny-boxtab{position:absolute;inset:0;display:flex;gap:16px;align-items:center;justify-content:center;overflow:hidden}
+#ny-left{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px}
+#ny-wheel-wrap{position:relative;flex:none;aspect-ratio:1/1}#ny-wheel{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}
+#ny-legend{position:relative;overflow:hidden;align-self:stretch;flex:1 1 0;min-width:0;min-height:0}
+#ny-legend>div{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 16px}
 #ny-pin{position:absolute;top:-6px;left:50%;margin-left:-11px;border-left:11px solid transparent;border-right:11px solid transparent;border-top:24px solid #fff;z-index:2}
-.ny-odd{display:flex;align-items:center;gap:8px;width:min(360px,100%);font-size:12px}.ny-odd i{width:12px;height:12px;border-radius:3px}.ny-odd img{width:22px;height:22px;object-fit:contain}.ny-odd b{margin-left:auto}`;
+.ny-odd{display:flex;align-items:center;gap:8px;font-size:12px}.ny-odd i{width:12px;height:12px;border-radius:3px}.ny-odd img{width:22px;height:22px;object-fit:contain}.ny-odd b{margin-left:auto}`;
   document.head.appendChild(css);
 
   const ov = document.createElement("div"); ov.id = "ny-ov";
@@ -55,7 +60,7 @@
   }
 
   function renderBox(grid) {
-    const wrap = el("div", "ny-wide"), holder = el("div"), pin = el("div"), cv = el("canvas");
+    const wrap = el("div"), left = el("div"), legend = el("div"), rows = el("div"), holder = el("div"), pin = el("div"), cv = el("canvas");
     holder.id = "ny-wheel-wrap"; pin.id = "ny-pin"; cv.id = "ny-wheel"; cv.width = cv.height = 400;
     cv.style.transform = `rotate(${angle}deg)`;
     const list = slices(S.box.odds); drawWheel(cv, list); holder.append(pin, cv);
@@ -69,13 +74,37 @@
         setTimeout(() => { spinning = false; say("You got a " + APPLE_NAMES[r.result] + "!", true); render(r.ny); }, 4200);
       }).catch(() => { spinning = false; load(); });
     }));
-    wrap.append(holder, spin);
+    wrap.id = "ny-boxtab"; left.id = "ny-left"; legend.id = "ny-legend";
+    left.append(holder, spin); legend.appendChild(rows); wrap.append(left, legend);
     S.box.odds.forEach(o => {
       const row = el("div", "ny-odd"), dot = el("i"); dot.style.background = COLORS[o.type] || "#888";
-      row.append(dot, appleImg(o.type), el("span", "", APPLE_NAMES[o.type]), el("b", "", pct(o.p))); wrap.appendChild(row);
+      row.append(dot, appleImg(o.type), el("span", "", APPLE_NAMES[o.type]), el("b", "", pct(o.p))); rows.appendChild(row);
     });
     grid.appendChild(wrap);
   }
+  // réduit un bloc jusqu'à ce qu'il tienne en hauteur (jamais de scroll)
+  function shrink(node, height) {
+    let z = 1;
+    for (;;) {
+      node.style.width = (100 / z) + "%"; node.style.transform = `scale(${z})`;
+      if (node.offsetHeight * z <= height || z <= .2) break;
+      z -= .02;
+    }
+  }
+  function fit() {
+    if (ov.style.display !== "flex") return;
+    const area = $("ny-grid"), inner = $("ny-in"), wrap = $("ny-boxtab");
+    if (inner) shrink(inner, area.clientHeight);
+    if (!wrap) return;
+    const tall = area.clientHeight > area.clientWidth, W = area.clientWidth, H = area.clientHeight;
+    wrap.style.flexDirection = tall ? "column" : "row";
+    const size = Math.max(80, Math.floor(Math.min(H * (tall ? .6 : 1) - 60, W * (tall ? .95 : .5))));
+    const holder = $("ny-wheel-wrap"); holder.style.width = holder.style.height = size + "px";
+    const legend = $("ny-legend");
+    legend.style.alignSelf = "stretch"; legend.style.width = "";
+    shrink(legend.firstChild, legend.clientHeight);
+  }
+  window.addEventListener("resize", fit);
   function card(type, lines, btn) {
     const c = el("div", "ny-card"); c.append(appleImg(type), el("b", "", APPLE_NAMES[type]));
     const rar = appleRarity(type); if (rar) c.appendChild(el("span", rar.cls, rar.name));
@@ -106,8 +135,11 @@
     Object.entries(TABS).forEach(([k, label]) => {
       const b = button(label, () => { if (spinning) return; tab = k; draw(); }); b.className = "ny-b ny-tab" + (k === tab ? " on" : ""); tabs.appendChild(b);
     });
-    const grid = $("ny-grid"); grid.innerHTML = "";
-    if (tab === "offer") renderOffer(grid); else if (tab === "box") renderBox(grid); else if (tab === "recycle") renderRecycle(grid); else renderShop(grid);
+    const area = $("ny-grid"); area.innerHTML = "";
+    if (tab === "box") { renderBox(area); return fit(); }
+    const grid = el("div"); grid.id = "ny-in"; area.appendChild(grid);
+    if (tab === "offer") renderOffer(grid); else if (tab === "recycle") renderRecycle(grid); else renderShop(grid);
+    fit();
   }
 
   function render(s) {
@@ -184,17 +216,15 @@
   const blocked = () => ["ny-ov", "cm-dim", "cm-video", "cm-prompt", "inventory-screen", "shop-screen", "index-screen", "trade-screen", "trading-screen", "profile-page", "sell-modal", "custom-confirm-modal", "autosell-modal", "add-modal", "account-modal"].some(visible);
   function place() {
     const hud = $("hud-events"), active = gameActive && currentGameMode === "adventure" && bar.style.display !== "none";
-    if (!active) { map.style.display = "none"; hud.style.right = "20px"; if (shown) hidePrompt(); return; }
+    if (!active) { map.style.display = "none"; if (shown) hidePrompt(); return; }
     const H = Math.round(Math.max(64, Math.min(120, window.innerHeight * .18)));
     const craft = $("cm-map"), craftW = craft ? parseFloat(craft.style.width) || 0 : 0;
-    const right = craftW ? craftW + 36 : 20; // à gauche de la Craft Machine
-    let used = craftW ? craftW + 20 : 0;
+    const luckW = hud.children.length ? hud.offsetWidth + 20 : 0;
+    const right = luckW + (craftW ? craftW + 36 : 20); // à gauche de la Craft Machine
     if (map.naturalWidth) {
       const W = Math.round(H * map.naturalWidth / map.naturalHeight);
       map.style.cssText = `display:block;width:${W}px;height:${H}px;left:${window.innerWidth - right - W}px;top:${window.innerHeight - H}px`;
-      used = right + W;
     }
-    hud.style.right = (used + 20) + "px"; // les cartes de luck sont poussées à gauche des machines
     const r = map.getBoundingClientRect();
     const hover = !!map.naturalWidth && mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom;
     if ((hover || overPrompt) && !blocked()) {

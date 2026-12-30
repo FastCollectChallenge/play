@@ -97,7 +97,8 @@
     const H = Math.round(Math.max(64, Math.min(120, window.innerHeight * 0.18)));
     const W = Math.round(H * map.naturalWidth / map.naturalHeight);
     map.style.width = W + "px"; map.style.height = H + "px";
-    map.style.left = (window.innerWidth - W - 20) + "px"; map.style.top = (window.innerHeight - H) + "px";
+    const hud = $("hud-events"), luckW = hud && hud.children.length ? hud.offsetWidth + 20 : 0; // la luck reste à droite
+    map.style.left = (window.innerWidth - W - 20 - luckW) + "px"; map.style.top = (window.innerHeight - H) + "px";
   }
   map.onload = placeMap; window.addEventListener("resize", placeMap); if (map.complete) placeMap();
 
@@ -303,6 +304,7 @@
   function hideTip() { promptOn = false; prompt.style.display = "none"; map.classList.remove("hot"); }
   function refresh() {
     if (dimOpen) return;
+    placeMap();
     const on = active() && !vidOpen;
     map.style.display = active() ? "block" : "none";
     if (!on) { if (promptOn) hideTip(); if (!active()) closeAll(); return; }
