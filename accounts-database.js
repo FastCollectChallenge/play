@@ -58,7 +58,7 @@ function credit(a, t) { // même règle que le serveur (affichage immédiat, le 
 }
 
 /* ---------- Adventure : apparitions fournies par le serveur ---------- */
-const adv = { on: false, run: 0, seq: -1, start: 0, lead: 0, spawns: [], bits: [], handled: [], unsent: [], rolling: false, syncing: false, timer: null, lastTry: 0, fails: 0, warned: false, adm: new Set(), luckVer: -1, evTimer: null };
+const adv = { on: false, run: 0, seq: -1, start: 0, lead: 0, spawns: [], bits: [], handled: [], unsent: [], rolling: false, syncing: false, timer: null, lastTry: 0, fails: 0, warned: false, adm: new Set(), luckVer: -1, evTimer: null, annId: null };
 const entryTime = j => adv.start + Math.max(0, j - adv.lead) * 1000;
 const sizeOf = t => (t === "red" || t === "green") ? 25 : t === "bloodmoon" ? 36 : 32;
 const maskStr = () => adv.bits.map(b => b ? "1" : "0").join("");
@@ -262,6 +262,10 @@ async function pollEvents() {
   if (!adv.on || adv.syncing || adv.rolling || document.hidden || banUntil) return;
   try {
     const e = await api("/events");
+    if (e.ann) { // annonce d'un panneau admin : la première lecture sert de repère (pas de rediffusion à la connexion), sauf si elle date de moins de 30 s
+      const fresh = adv.annId == null ? e.now - e.ann.at < 30000 : e.ann.id > adv.annId; adv.annId = e.ann.id;
+      if (fresh) { const esc = x => String(x).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); showAdvancedMsg(`<b>${esc(e.ann.who)} says:</b> ${esc(e.ann.text)}`, "top", { color: e.ann.who === "9ah9ah" ? "#e0b97a" : "#ffd23f" }); }
+    }
     if (!adv.on || (e.ver === adv.luckVer && !e.pending)) return;
     await advCall("/sync", { refresh: true }, false);
   } catch (err) { /* réessaie au prochain tour */ }
@@ -292,17 +296,13 @@ function beacon() { // fermeture de l'onglet : le serveur accepte la collecte pa
   if (!adv.on || adv.seq < 0 || !adv.unsent.length || !cachedToken) return;
   try { navigator.sendBeacon(API + "/sync", new Blob([JSON.stringify({ token: cachedToken, seq: adv.seq, mask: maskStr() })], { type: "text/plain" })); } catch (e) {}
 }
-function sendLeave() { // prévient le serveur qu'on quitte : le joueur disparaît tout de suite du compteur admin
-  if (!cachedToken) return;
-  try { navigator.sendBeacon(API + "/leave", new Blob([JSON.stringify({ token: cachedToken })], { type: "text/plain" })); } catch (e) {}
-}
 document.addEventListener("visibilitychange", () => { if (document.hidden) beacon(); });
-window.addEventListener("pagehide", () => { beacon(); if (adv.on) sendLeave(); });
+window.addEventListener("pagehide", beacon);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) pollEvents(); });
 /* ---------- actions d'économie (le serveur décide, l'écran suit) ---------- */
 window.saveAllAccounts = function () { updateAdventureHUD(); };
 const _leave = window.leaveGame;
-window.leaveGame = function () { const was = adv.on; _leave(); advStop(true); if (was) sendLeave(); };
+window.leaveGame = function () { _leave(); advStop(true); };
 
 window.buyPotion = function (product) {
   const a = acc(); if (!a) return;
@@ -557,6 +557,8 @@ async function sendRequest(uname, btn) {
 
 /* ---------- Trade : demandes et état (reçus avec la synchro ; sondage rapide seulement quand c'est utile) ---------- */
 let trades = [], cur = null, fastTimer = null, polling = false;
+// le serveur signale une nouvelle demande via Ably : on va la chercher tout de suite
+try { channel.subscribe("tradePing", msg => { if (me && msg.data && msg.data.to === window.__fcUser) pollTrades(); }); } catch (e) { console.warn(e); }
 const shown = new Map(), dismissed = new Set();
 function setFast(on) {
   if (on && !fastTimer) fastTimer = setInterval(pollTrades, 2000);
