@@ -1,5 +1,32 @@
 // New Year Machine (côté client) : affiche seulement, le serveur décide
 (function () {
+  // la 11th Update Apple est ajoutée aux listes du jeu
+  IMG_FRUITS.eleventh = "apples/11th%20Update%20Apple.png";
+  APPLE_NAMES.eleventh = "11th Update Apple";
+  APPLE_FIELDS.eleventh = "eleventhApples";
+  if (!APPLE_ORDER.includes("eleventh")) APPLE_ORDER.push("eleventh");
+
+  // chances de la roue selon la mise (MÊME fonction dans newyear.js et newyear-machine.js)
+  // en moyenne la roue rend 95 % de la mise, et chaque pomme plus chère que la mise garde une chance de jackpot
+  function wheelOdds(pool, bet) { // pool = [[pomme, valeur], ...]
+    const RTP = .95, JACKPOT = .2, SIGMA = .35, FLOOR = .03;
+    const big = pool.filter(x => x[1] > bet).length;
+    const jack = pool.map(x => x[1] > bet ? JACKPOT * bet / (big * x[1]) : 0), pj = jack.reduce((a, b) => a + b, 0);
+    const small = pool.length - big; // les pommes <= mise se partagent FLOOR : aucune n'a une chance quasi nulle
+  const low = pool.map(x => x[1] > bet ? 0 : FLOOR / small);
+  const main = c => {
+      const w = pool.map(x => Math.exp(-Math.pow(Math.log10(x[1]) - c, 2) / (2 * SIGMA * SIGMA))), sum = w.reduce((a, b) => a + b, 0);
+      return w.map((v, k) => v / sum * (1 - pj - (small ? FLOOR : 0)) + low[k]);
+    };
+    let lo = -3, hi = 12;
+    for (let i = 0; i < 50; i++) {
+      const c = (lo + hi) / 2, ev = main(c).reduce((s, p, k) => s + p * pool[k][1], 0) + (big ? JACKPOT * bet : 0);
+      if (ev < RTP * bet) lo = c; else hi = c;
+    }
+    const m = main(lo);
+    return pool.map((x, i) => ({ type: x[0], p: m[i] + jack[i] }));
+  }
+
   const css = document.createElement("style");
   css.textContent = `#ny-ov{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;color:#fff}
 #ny-box{position:fixed;top:5vh;left:5vw;width:90vw;height:90vh;display:flex;flex-direction:column;gap:1.2vh;padding:min(30px,3vh) min(30px,3vw);box-sizing:border-box;border-radius:24px;background:linear-gradient(160deg,#1b1240,#0a0d14);border:2px solid #ffd23f;box-shadow:0 0 60px rgba(255,210,63,.35)}
@@ -14,12 +41,20 @@
 #ny-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.ny-tab{background:rgba(255,255,255,.1)}.ny-tab.on{background:#e0a800}
 .ny-wide{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:10px}
 #ny-grid>#ny-boxtab{position:absolute;inset:0;display:flex;gap:16px;align-items:center;justify-content:center;overflow:hidden}
-#ny-left{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px}
+#ny-left{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:8px}
 #ny-wheel-wrap{position:relative;flex:none;aspect-ratio:1/1}#ny-wheel{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%}
 #ny-legend{position:relative;overflow:hidden;align-self:stretch;flex:1 1 0;min-width:0;min-height:0}
 #ny-legend>div{position:absolute;left:0;top:0;width:100%;transform-origin:0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 16px}
 #ny-pin{position:absolute;top:-6px;left:50%;margin-left:-11px;border-left:11px solid transparent;border-right:11px solid transparent;border-top:24px solid #fff;z-index:2}
-.ny-odd{display:flex;align-items:center;gap:8px;font-size:12px}.ny-odd i{width:12px;height:12px;border-radius:3px}.ny-odd img{width:22px;height:22px;object-fit:contain}.ny-odd b{margin-left:auto}`;
+.ny-odd{display:flex;align-items:center;gap:8px;font-size:12px}.ny-odd i{width:12px;height:12px;border-radius:3px}.ny-odd img{width:22px;height:22px;object-fit:contain}.ny-odd b{margin-left:auto}
+#ny-bet{width:180px;padding:8px 10px;border-radius:10px;border:2px solid #ffd23f;background:#0a0d14;color:#fff;font-weight:700;text-align:center}
+#ny-win{font-size:12px;color:#4ADE80;text-align:center;max-width:260px;min-height:16px}
+#ny-box{top:46px;height:calc(100vh - 56px)}
+#ny-count{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:9600;pointer-events:none;white-space:nowrap;padding:6px 14px;border-radius:12px;background:rgba(10,13,20,.88);border:2px solid #ffd23f;color:#ffd23f;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+#cm-timer{padding-top:44px}#cm-lcol{padding-top:86px}#cm-recipes{top:86px}
+#ny-11{position:fixed;inset:0;z-index:9700;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65)}
+#ny-11>div{display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 40px;border-radius:18px;border:3px solid #ffd23f;background:#1b1240;color:#fff;font-size:16px;font-weight:800;text-align:center}
+#ny-11 img{width:130px;height:130px;object-fit:contain}`;
   document.head.appendChild(css);
 
   const ov = document.createElement("div"); ov.id = "ny-ov";
@@ -27,11 +62,13 @@
 <div id="ny-info">Loading...</div><div id="ny-tabs"></div><button class="ny-b" id="ny-gift" style="background:#e0a800" disabled>Free hourly gift</button><div id="ny-grid"></div></div>`;
   document.body.appendChild(ov);
   const $ = id => document.getElementById(id);
-  let S = null, offset = 0, loading = false, tab = "shop", spinning = false, angle = 0;
+  let S = null, offset = 0, loading = false, tab = "shop", spinning = false, angle = 0, bet = "1000";
   const COLORS = { dark: "#3b2a4d", cheezy: "#ffc93c", sand: "#e6c98a", amethyst: "#9b59b6", ice: "#a5f2f3", sapphire: "#0f52ba", rainbow: "#ff66cc", canneloni: "#e4572e",
+    red: "#e74c3c", green: "#2ecc71", golden: "#f1c40f", diamond: "#74e0ff", candy: "#ff8fc7", lava: "#e8590c", galaxy: "#5b3fd1",
+    cotton: "#ffc2e2", chocolate: "#7b4a2b", pastel: "#b8e8c8", redstone: "#c0392b", glass: "#cfefff", ruby: "#e0115f",
     skull: "#d9d9d9", poisoned: "#7bd94a", frostfire: "#5fd4ff", elixir: "#c06bff", corrupted: "#8a1c4a", ghost: "#e8f4ff", pumpkini: "#ff8a1f", sun: "#ffd23f", moony: "#bfc1c2", bloodmoon: "#8b0000" };
   const pct = p => (p * 100 >= 0.01 ? (p * 100).toFixed(2) : (p * 100).toPrecision(2)) + "%";
-  const TABS = { shop: "Shop", offer: "Hourly offer", box: "Mystery Box", recycle: "Recycle" };
+  const TABS = { shop: "Shop", offer: "Hourly offer", box: "Lucky Wheel", recycle: "Recycle" };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const appleImg = t => { const i = new Image(); i.src = IMG_FRUITS[t]; return i; };
   const say = (msg, good) => showAdvancedMsg(msg, "top", good ? { isRainbow: true } : { color: "white" });
@@ -43,6 +80,13 @@
     let a = 0;
     return odds.map(o => { const size = min + rest * o.p, s = { type: o.type, from: a, to: a + size }; a += size; return s; });
   }
+  const ICONS = {};
+  function popup11() {
+    const box = el("div"), inner = el("div"), img = appleImg("eleventh");
+    box.id = "ny-11";
+    inner.append(img, el("div", "", "You got the 11th Update Apple"), button("OK", () => box.remove()));
+    box.appendChild(inner); document.body.appendChild(box);
+  }
   function drawWheel(cv, list) {
     const g = cv.getContext("2d"), R = 200, rad = d => (d - 90) * Math.PI / 180;
     g.clearRect(0, 0, 400, 400);
@@ -52,35 +96,57 @@
       g.fillStyle = COLORS[s.type] || "#888"; g.fill(); g.strokeStyle = "#0a0d14"; g.lineWidth = 2; g.stroke();
       icons.push([s.type, rad((s.from + s.to) / 2)]);
     });
+    const version = cv.version = (cv.version || 0) + 1; // ignore les images d'un ancien dessin (mise modifiée)
     icons.forEach(([t, m], i) => {
-      const im = appleImg(t), r = i % 2 ? 140 : 172;
-      const paint = () => { g.fillStyle = "rgba(0,0,0,.45)"; const x = R + Math.cos(m) * r, y = R + Math.sin(m) * r; g.beginPath(); g.arc(x, y, 15, 0, 7); g.fill(); g.drawImage(im, x - 13, y - 13, 26, 26); };
-      if (im.complete && im.naturalWidth) paint(); else im.onload = paint;
+      const im = ICONS[t] || (ICONS[t] = appleImg(t)), r = i % 2 ? 140 : 172;
+      const paint = () => { if (cv.version !== version) return; g.fillStyle = "rgba(0,0,0,.45)"; const x = R + Math.cos(m) * r, y = R + Math.sin(m) * r; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.drawImage(im, x - 11, y - 11, 22, 22); };
+      if (im.complete && im.naturalWidth) paint(); else im.addEventListener("load", paint, { once: true });
     });
   }
 
   function renderBox(grid) {
     const wrap = el("div"), left = el("div"), legend = el("div"), rows = el("div"), holder = el("div"), pin = el("div"), cv = el("canvas");
+    const input = el("input"), win = el("div");
     holder.id = "ny-wheel-wrap"; pin.id = "ny-pin"; cv.id = "ny-wheel"; cv.width = cv.height = 400;
-    cv.style.transform = `rotate(${angle}deg)`;
-    const list = slices(S.box.odds); drawWheel(cv, list); holder.append(pin, cv);
-    const spin = button("Open for $" + fmtNum(S.box.price), () => showCustomConfirm(`Open a Mystery Box for $${fmtNum(S.box.price)}?`, ok => {
-      if (!ok || spinning) return;
-      spinning = true; spin.disabled = true;
-      window.FC.act("/ny/box", { price: S.box.price }).then(r => {
-        const s = list.find(x => x.type === r.result), stop = s.from + (s.to - s.from) * (.2 + Math.random() * .6);
-        angle += 1800 + ((360 - stop - angle % 360) + 360) % 360;
-        cv.style.transition = "transform 4s cubic-bezier(.15,.7,.1,1)"; cv.style.transform = `rotate(${angle}deg)`;
-        setTimeout(() => { spinning = false; say("You got a " + APPLE_NAMES[r.result] + "!", true); render(r.ny); }, 4200);
-      }).catch(() => { spinning = false; load(); });
-    }));
-    wrap.id = "ny-boxtab"; left.id = "ny-left"; legend.id = "ny-legend";
-    left.append(holder, spin); legend.appendChild(rows); wrap.append(left, legend);
-    S.box.odds.forEach(o => {
-      const row = el("div", "ny-odd"), dot = el("i"); dot.style.background = COLORS[o.type] || "#888";
-      row.append(dot, appleImg(o.type), el("span", "", APPLE_NAMES[o.type]), el("b", "", pct(o.p))); rows.appendChild(row);
+    cv.style.transform = `rotate(${angle}deg)`; holder.append(pin, cv);
+    input.id = "ny-bet"; input.type = "number"; input.min = S.box.min; input.max = S.box.max; input.step = 1;
+    input.placeholder = "Your bet ($)"; input.value = bet; input.disabled = spinning;
+    win.id = "ny-win";
+    const valid = () => { const n = Number(bet); return Number.isInteger(n) && n >= S.box.min && n <= S.box.max; };
+    let list = [];
+    const spin = button("Spin", () => {
+      if (!valid() || spinning) return;
+      const amount = Number(bet);
+      showCustomConfirm(`Spin the wheel for $${fmtNum(amount)}?`, ok => {
+        if (!ok || spinning) return;
+        update(); // la roue affichée correspond à la mise confirmée
+        spinning = true; spin.disabled = input.disabled = true;
+        window.FC.act("/ny/box", { bet: amount }).then(r => {
+          const s = list.find(x => x.type === r.result), stop = s.from + (s.to - s.from) * (.2 + Math.random() * .6);
+          angle += 1800 + ((360 - stop - angle % 360) + 360) % 360;
+          cv.style.transition = "transform 4s cubic-bezier(.15,.7,.1,1)"; cv.style.transform = `rotate(${angle}deg)`;
+          setTimeout(() => { spinning = false; say("You got a " + APPLE_NAMES[r.result] + "!", true); render(r.ny); if (r.first) popup11(); }, 4200);
+        }).catch(() => { spinning = false; load(); });
+      });
     });
+    function update() {
+      const ok = valid(), n = ok ? Number(bet) : S.box.min, odds = wheelOdds(S.box.pool, n);
+      list = slices(odds); drawWheel(cv, list);
+      spin.disabled = !ok || spinning;
+      const price = Object.fromEntries(S.box.pool);
+      win.textContent = ok ? "Chance to get $" + fmtNum(n) + " or more: " + pct(odds.reduce((a, o) => a + (price[o.type] >= n ? o.p : 0), 0))
+        : "Enter a bet from $" + fmtNum(S.box.min) + " to $" + fmtNum(S.box.max);
+      rows.textContent = "";
+      [...odds].reverse().forEach(o => {
+        const row = el("div", "ny-odd"), dot = el("i"); dot.style.background = COLORS[o.type] || "#888";
+        row.append(dot, appleImg(o.type), el("span", "", APPLE_NAMES[o.type]), el("b", "", ok ? pct(o.p) : "-")); rows.appendChild(row);
+      });
+    }
+    input.oninput = () => { bet = input.value; update(); fit(); };
+    wrap.id = "ny-boxtab"; left.id = "ny-left"; legend.id = "ny-legend";
+    left.append(holder, input, spin, win); legend.appendChild(rows); wrap.append(left, legend);
     grid.appendChild(wrap);
+    update();
   }
   // réduit un bloc jusqu'à ce qu'il tienne en hauteur (jamais de scroll)
   function shrink(node, height) {
@@ -98,7 +164,7 @@
     if (!wrap) return;
     const tall = area.clientHeight > area.clientWidth, W = area.clientWidth, H = area.clientHeight;
     wrap.style.flexDirection = tall ? "column" : "row";
-    const size = Math.max(80, Math.floor(Math.min(H * (tall ? .6 : 1) - 60, W * (tall ? .95 : .5))));
+    const size = Math.max(80, Math.floor(Math.min(H * (tall ? .6 : 1) - (tall ? 130 : 150), W * (tall ? .95 : .5))));
     const holder = $("ny-wheel-wrap"); holder.style.width = holder.style.height = size + "px";
     const legend = $("ny-legend");
     legend.style.alignSelf = "stretch"; legend.style.width = "";
@@ -112,8 +178,8 @@
   }
   function renderOffer(grid) {
     const o = S.offer, wrap = el("div", "ny-wide");
-    wrap.appendChild(card(o.type, ["-50% this hour only", "Was $" + fmtNum(o.old)], button(o.bought ? "Already bought" : "$" + fmtNum(o.price), () => showCustomConfirm(`Buy 1 ${APPLE_NAMES[o.type]} for $${fmtNum(o.price)}?`, ok => {
-      if (ok) window.FC.act("/ny/offer", { h: S.h }).then(r => render(r.ny)).catch(load);
+    wrap.appendChild(card(o.type, ["This hour only", "Shop price $" + fmtNum(o.old)], button(o.bought ? "Already bought" : "$" + fmtNum(o.price), () => showCustomConfirm(`Buy 1 ${APPLE_NAMES[o.type]} for $${fmtNum(o.price)}?`, ok => {
+      if (ok) window.FC.act("/ny/offer", { h: S.h }).then(r => { render(r.ny); if (r.first) popup11(); }).catch(load);
     }), o.bought)));
     grid.appendChild(wrap);
   }
@@ -155,7 +221,7 @@
       const btn = document.createElement("button"); btn.className = "ny-b"; btn.textContent = "$" + fmtNum(it.price);
       btn.disabled = it.left < 1;
       btn.onclick = () => showCustomConfirm(`Buy 1 ${APPLE_NAMES[it.type]} for $${fmtNum(it.price)}?`, ok => {
-        if (ok) window.FC.act("/ny/buy", { type: it.type, qty: 1, h: s.h }).then(r => render(r.ny)).catch(load);
+        if (ok) window.FC.act("/ny/buy", { type: it.type, qty: 1, h: s.h }).then(r => { render(r.ny); if (r.first) popup11(); }).catch(load);
       });
       c.appendChild(btn); grid.appendChild(c);
     });
@@ -178,6 +244,25 @@
     $("ny-info").innerHTML = `New stock in <b>${fmtTime(left)}</b><br><span class="rainbow-text">${S.event}</span>`;
     if (!left && !spinning) load();
   }, 1000);
+
+  /* ---------- countdown 2027, toujours visible, à l'heure du serveur ---------- */
+  const count = el("div"); count.id = "ny-count"; document.body.appendChild(count);
+  let base = null, syncing = false, lastTry = 0; // base = heure serveur - performance.now() (insensible à l'horloge du PC)
+  function syncTime() {
+    if (syncing || !window.FC) return;
+    syncing = true; lastTry = performance.now();
+    window.FC.api("/time").then(j => { if (j && j.now) base = j.now - (lastTry + performance.now()) / 2; })
+      .catch(() => {}).then(() => { syncing = false; });
+  }
+  function tickCount() {
+    if (performance.now() - lastTry > (base === null ? 5000 : 300000)) syncTime();
+    const now = base !== null ? base + performance.now() : window.FC ? window.FC.srvNow() : Date.now();
+    const left = Math.ceil((Date.UTC(2027, 0, 1) - now) / 1000), two = n => String(n).padStart(2, "0");
+    const d = Math.floor(left / 86400);
+    count.textContent = left <= 0 ? "HAPPY NEW YEAR 2027!"
+      : "2027 COMING IN : " + (d ? d + "d " : "") + two(Math.floor(left / 3600) % 24) + ":" + two(Math.floor(left / 60) % 60) + ":" + two(left % 60) + " (UTC)";
+  }
+  tickCount(); setInterval(tickCount, 250);
 
   // affichage des prix du shop de potions pendant la sale (le serveur applique le vrai prix)
   function salePotions() {
